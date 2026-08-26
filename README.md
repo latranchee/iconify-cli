@@ -54,9 +54,29 @@ iconify index [--force]                  build/rebuild the index
 
 ## Embeddings endpoint
 
-`OPENAI_API_KEY` set → calls `api.openai.com` directly. Otherwise the CLI targets a local key-injecting proxy at `http://127.0.0.1:8765/openai/v1/embeddings` (override the base with `ICONIFY_PROXY`), useful if you keep API keys out of process environments.
+Semantic search needs an OpenAI embeddings key, two ways:
+
+**Plain env var** — `OPENAI_API_KEY` set → the CLI calls `api.openai.com` directly:
+
+```sh
+OPENAI_API_KEY=sk-... iconify index
+```
+
+**[shush](https://github.com/latranchee/shush) proxy (recommended on Windows)** — the CLI never holds the key. Store the key once, start the proxy, and iconify's default endpoint (`http://127.0.0.1:8765/openai/v1/embeddings`, shush's built-in `openai` provider) just works:
+
+```powershell
+shush set openai_api_key     # secure prompt, stored in Windows Credential Manager
+shush proxy start            # localhost:8765, injects the key upstream
+iconify index                # no key in env, no key in the process
+```
+
+Override the proxy base with `ICONIFY_PROXY` if yours runs elsewhere. If neither is available, search degrades to lexical-only name matching with a warning — still useful, just no concept queries.
 
 SVGs are fetched from the public Iconify API (`api.iconify.design`), which needs no key.
+
+## Agent skill
+
+`.agents/skills/iconify-search/SKILL.md` teaches an AI agent the two-step flow (search names first, fetch only the chosen SVG — deliberately token-light). Copy or symlink it into your agent's skills directory, e.g. `~/.claude/skills/iconify-search/` for Claude Code.
 
 ## License
 
